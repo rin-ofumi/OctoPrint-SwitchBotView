@@ -1,0 +1,187 @@
+<form class="form-horizontal">
+
+    <div class="alert sbv-status" data-bind="css: {'alert-error': !statusOk(), 'alert-info': statusOk()}">
+        <strong>受信状態:</strong> <span data-bind="text: statusMessage"></span>
+        <br>
+        <span data-bind="text: receiverText"></span>
+    </div>
+
+    <p class="muted">
+        受信は BLE のパッシブスキャン（受信専用）で行います。SwitchBot 側へ問い合わせを送らないため、
+        温湿度計の電池を余計に消耗させることはありません。
+    </p>
+
+    <h4>表示するデバイス</h4>
+
+    <div class="control-group">
+        <label class="control-label">MAC アドレス</label>
+        <div class="controls">
+            <input type="text" class="input-xlarge sbv-mac"
+                   placeholder="XX:XX:XX:XX:XX:XX（空欄なら最初に見つかった 1 台）"
+                   data-bind="value: settings.settings.plugins.switchbotview.address, valueUpdate: 'afterkeydown'">
+            <span class="help-block">
+                空欄のままにすると、最初に受信できた SwitchBot 温湿度計を自動で表示します。
+                複数台ある場合は下の一覧から選んでください。
+            </span>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <div class="controls">
+            <button class="btn" data-bind="click: refreshDevices, enable: !refreshing()">
+                <i class="fas fa-sync"></i> 一覧を更新
+            </button>
+            <button class="btn" data-bind="click: rescan, enable: !refreshing()">
+                <i class="fas fa-broadcast-tower"></i> 再スキャン（一覧をクリア）
+            </button>
+        </div>
+    </div>
+
+    <div class="sbv-table-wrap"
+         data-bind="event: {mouseenter: pauseRefresh, mouseleave: resumeRefresh}">
+    <table class="table table-striped table-hover table-condensed sbv-devices">
+        <thead>
+            <tr>
+                <th class="sbv-mac">MAC アドレス</th>
+                <th>温度</th>
+                <th>湿度</th>
+                <th>RSSI</th>
+                <th>最終受信</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody data-bind="foreach: devices">
+            <tr data-bind="css: {'sbv-selected': $parent.isSelected($data.address)}">
+                <td class="sbv-mac" data-bind="text: address, attr: {title: address}"></td>
+                <td data-bind="text: $parent.formatTemperature(temperature)"></td>
+                <td data-bind="text: humidity === null ? '-' : humidity + ' %'"></td>
+                <td data-bind="text: rssi === null ? '-' : rssi + ' dBm'"></td>
+                <td data-bind="text: $parent.formatAge(timestamp),
+                               attr: {title: '値の変化: ' + $parent.formatAge(changed_at || timestamp)}"></td>
+                <td>
+                    <button class="btn btn-mini btn-primary" data-bind="click: function() { $parent.selectDevice($data.address); }">
+                        選択
+                    </button>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    </div>
+
+    <p class="muted">
+        一覧は<strong>最初に見つけた順</strong>に並びます。受信するたびに並び替えると
+        選びにくいためです。新しく見つかった機器は下に追加されます。
+        表にマウスを乗せている間は自動更新を止めるので、落ち着いて選択できます。
+    </p>
+
+    <p class="muted">
+        「最終受信」のセルにマウスを乗せると、値が最後に変わった時刻も確認できます。
+    </p>
+
+    <div class="alert alert-info" data-bind="visible: devices().length === 0">
+        まだ SwitchBot 温湿度計を受信できていません。数十秒待ってから「一覧を更新」を押してください。
+    </div>
+
+    <h4>表示内容</h4>
+
+    <div class="control-group">
+        <label class="control-label">ラベル</label>
+        <div class="controls">
+            <input type="text" class="input-medium" placeholder="例: 室温"
+                   data-bind="value: settings.settings.plugins.switchbotview.label">
+            <span class="help-block">温度の前に表示する任意の文字列。空欄なら何も表示しません。</span>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <label class="control-label">小数桁数</label>
+        <div class="controls">
+            <select data-bind="value: settings.settings.plugins.switchbotview.decimals">
+                <option value="0">0</option>
+                <option value="1">1</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <div class="controls">
+            <label class="checkbox">
+                <input type="checkbox" data-bind="checked: settings.settings.plugins.switchbotview.show_humidity"> 湿度も表示する
+            </label>
+            <label class="checkbox">
+                <input type="checkbox" data-bind="checked: settings.settings.plugins.switchbotview.graph_enabled">
+                温度グラフに重ねて表示する
+            </label>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <label class="control-label">グラフの線の色</label>
+        <div class="controls">
+            <input type="color" class="input-mini"
+                   data-bind="value: settings.settings.plugins.switchbotview.graph_color">
+            <input type="text" class="input-small sbv-mac" placeholder="#2e8b57"
+                   data-bind="value: settings.settings.plugins.switchbotview.graph_color,
+                              valueUpdate: 'afterkeydown'">
+            <span class="help-block">
+                色見本から選ぶか、右の欄に <code>#RRGGBB</code> 形式で直接入力できます。
+            </span>
+            <span class="help-block">
+                グラフは常に摂氏で描きます。プリンタの温度と同じ軸に別単位を混ぜると誤読を招くためです。
+                保持時間は OctoPrint の温度グラフ設定に合わせます（既定 30 分、メモリ上のみ）。
+            </span>
+        </div>
+    </div>
+
+    <h4>BLE / 詳細設定</h4>
+
+    <div class="control-group">
+        <label class="control-label">Bluetooth アダプタ</label>
+        <div class="controls">
+            <input type="text" class="input-small" data-bind="value: settings.settings.plugins.switchbotview.adapter">
+            <span class="help-block">通常は <code>hci0</code> のままで構いません。</span>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <label class="control-label">未更新で薄く表示するまで</label>
+        <div class="controls">
+            <div class="input-append">
+                <input type="number" min="60" step="30" class="input-mini"
+                       data-bind="value: settings.settings.plugins.switchbotview.stale_after">
+                <span class="add-on">秒</span>
+            </div>
+            <span class="help-block">
+                この時間更新が無ければ表示を薄くします。数値自体は消えません。
+            </span>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <label class="control-label">スキャン再開間隔</label>
+        <div class="controls">
+            <div class="input-append">
+                <input type="number" min="0" step="30" class="input-mini"
+                       data-bind="value: settings.settings.plugins.switchbotview.rescan_interval">
+                <span class="add-on">秒</span>
+            </div>
+            <span class="help-block">
+                0 で無効。アダプタが固まったときの復帰用です。
+                張り直しの前後で数百ミリ秒ほど受信が途切れるため、短くしすぎない方が確実です。
+            </span>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <label class="control-label">画面更新の最長間隔</label>
+        <div class="controls">
+            <div class="input-append">
+                <input type="number" min="2" step="5" class="input-mini"
+                       data-bind="value: settings.settings.plugins.switchbotview.push_interval">
+                <span class="add-on">秒</span>
+            </div>
+            <span class="help-block">値に変化が無い場合でも、この間隔でブラウザへ送ります。</span>
+        </div>
+    </div>
+
+</form>

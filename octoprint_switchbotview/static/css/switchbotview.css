@@ -1,0 +1,74 @@
+#navbar_plugin_switchbotview .sbv-navbar {
+    white-space: nowrap;
+}
+
+/*
+ * 等幅フォントにすると "°" が 1 文字分の幅に広げられ、"29.7° C" のように
+ * 度記号と C の間が空いて見えてしまう。ナビバーの他の温度表示と揃えるため
+ * フォントは既定のままにし、桁数が変わっても幅が暴れないよう数字だけ
+ * 等幅（tabular-nums）にする。
+ */
+#navbar_plugin_switchbotview .sbv-value {
+    font-variant-numeric: tabular-nums;
+    margin-left: 4px;
+}
+
+#navbar_plugin_switchbotview .sbv-stale {
+    opacity: 0.5;
+}
+
+#settings_plugin_switchbotview .sbv-status {
+    margin-bottom: 10px;
+}
+
+/* 列が多いので、狭い画面では表だけ横スクロールさせる */
+#settings_plugin_switchbotview .sbv-table-wrap {
+    overflow-x: auto;
+    margin-bottom: 10px;
+}
+
+/*
+ * OctoPrint の設定ダイアログ側の CSS で table-layout が固定されると、
+ * 桁数の多い MAC アドレスが列幅に収まらず切り落とされてしまう。
+ * 内容に応じて列幅が決まるよう明示的に auto を指定し、
+ * 表全体は必要なだけ横に広げて .sbv-table-wrap 側でスクロールさせる。
+ */
+#settings_plugin_switchbotview table.sbv-devices {
+    margin-bottom: 0;
+    table-layout: auto;
+    width: auto;
+    min-width: 100%;
+}
+
+#settings_plugin_switchbotview table.sbv-devices td,
+#settings_plugin_switchbotview table.sbv-devices th {
+    padding: 4px 8px;
+    vertical-align: middle;
+    font-size: 0.9em;
+    /* MAC アドレスや機種名を途中で折り返さない。入りきらない場合は
+       上の .sbv-table-wrap が横スクロールする。 */
+    white-space: nowrap;
+    /* 親側で overflow:hidden が効いていても切り落とされないようにする */
+    overflow: visible;
+    text-overflow: clip;
+}
+
+#settings_plugin_switchbotview table.sbv-devices tr.sbv-selected {
+    background-color: #e6f2e6;
+}
+
+#settings_plugin_switchbotview .sbv-mac {
+    font-family: monospace;
+    white-space: nowrap;
+}
+
+/* MAC アドレス列は 17 桁が必ず入るだけの幅を確保する */
+#settings_plugin_switchbotview table.sbv-devices th.sbv-mac,
+#settings_plugin_switchbotview table.sbv-devices td.sbv-mac {
+    width: 1%;
+    min-width: 13em;
+}
+
+#settings_plugin_switchbotview input.sbv-mac {
+    width: 22em;
+}

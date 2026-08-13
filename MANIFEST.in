@@ -1,0 +1,7 @@
+include README.md
+include INSTALL.md
+include CREDITS.md
+include LICENSE
+include requirements.txt
+recursive-include octoprint_switchbotview/templates *
+recursive-include octoprint_switchbotview/static *
